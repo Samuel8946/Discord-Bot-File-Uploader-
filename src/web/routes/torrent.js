@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('path');
 const { validateToken, consumeToken } = require('../../utils/tokenGenerator');
-const { formatFileSize } = require('../../storage/fileManager');
+const { formatFileSize } = require('../../utils/format');
 const config = require('../../utils/config');
 
 const router = express.Router();

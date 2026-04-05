@@ -3,6 +3,6 @@ const { Events } = require('discord.js');
 module.exports = {
   name: Events.MessageCreate,
   async execute() {
-    // Auto-capture disabled — files are only stored via /upload or /upload-torrent
+    // Files are shared via /upload-torrent (browser P2P)
   },
 };
