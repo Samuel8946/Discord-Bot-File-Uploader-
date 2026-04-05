@@ -32,13 +32,18 @@ module.exports = {
 
     const downloadUrl = `${config.web.baseUrl}/download/${file.id}`;
 
+    const expiryLine = file.expires_at
+      ? `**Expires:** <t:${Math.floor(new Date(file.expires_at).getTime() / 1000)}:R>\n`
+      : '';
+
     const embed = new EmbedBuilder()
       .setTitle(file.original_name)
       .setDescription(
         `**Size:** ${formatFileSize(file.size_bytes)}\n` +
         `**Uploaded by:** ${file.uploader_name}\n` +
         `**Date:** <t:${Math.floor(new Date(file.created_at).getTime() / 1000)}:f>\n` +
-        `**Downloads:** ${file.download_count}\n\n` +
+        `**Downloads:** ${file.download_count}\n` +
+        expiryLine + `\n` +
         `**[Download File](${downloadUrl})**`
       )
       .setColor(0x57F287)

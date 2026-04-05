@@ -44,7 +44,10 @@ module.exports = {
     const fileList = files.map((f, i) => {
       const num = offset + i + 1;
       const date = `<t:${Math.floor(new Date(f.created_at).getTime() / 1000)}:d>`;
-      return `**${num}.** \`${f.original_name}\`\n   ${formatFileSize(f.size_bytes)} · ${f.uploader_name} · ${date}\n   ID: \`${f.id}\``;
+      const expiry = f.expires_at
+        ? ` · expires <t:${Math.floor(new Date(f.expires_at).getTime() / 1000)}:R>`
+        : '';
+      return `**${num}.** \`${f.original_name}\`\n   ${formatFileSize(f.size_bytes)} · ${f.uploader_name} · ${date}${expiry}\n   ID: \`${f.id}\``;
     }).join('\n\n');
 
     const embed = new EmbedBuilder()

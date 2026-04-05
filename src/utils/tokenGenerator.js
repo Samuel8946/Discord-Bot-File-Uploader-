@@ -2,11 +2,11 @@ const { v4: uuidv4 } = require('uuid');
 const { queries } = require('../db/database');
 const config = require('./config');
 
-function createUploadToken(userId, userName, guildId, channelId) {
+function createUploadToken(userId, userName, guildId, channelId, mode = 'direct') {
   const token = uuidv4();
   const expiresAt = new Date(Date.now() + config.uploadTokenExpiryMinutes * 60 * 1000).toISOString();
 
-  queries.insertUploadToken.run(token, userId, userName, guildId, channelId, expiresAt);
+  queries.insertUploadToken.run(token, userId, userName, guildId, channelId, expiresAt, mode);
   queries.cleanExpiredTokens.run();
 
   return { token, expiresAt };

@@ -38,13 +38,15 @@ module.exports = {
         });
 
         const downloadUrl = `${config.web.baseUrl}/download/${result.fileId}`;
+        const expiryTs = Math.floor(new Date(result.expiresAt).getTime() / 1000);
 
         const embed = new EmbedBuilder()
           .setTitle('File Stored in Vault')
           .setDescription(
             `**${attachment.name}**\n` +
             `Size: ${formatFileSize(result.size)}\n\n` +
-            `**[Download](${downloadUrl})**`
+            `**[Download](${downloadUrl})**\n` +
+            `Expires <t:${expiryTs}:R>`
           )
           .setColor(0x57F287)
           .setFooter({ text: `ID: ${result.fileId}` });

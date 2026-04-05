@@ -5,11 +5,40 @@ const config = require('../utils/config');
 const { queries } = require('../db/database');
 const { encryptFile, encryptBuffer, createDecryptStream } = require('./encryption');
 
+function computeExpiresAt() {
+  return new Date(Date.now() + config.fileTTLHours * 60 * 60 * 1000).toISOString();
+}
+
+function ensureStorageSpace(neededBytes) {
+  const capBytes = config.storage.maxTotalStorageGB * 1024 * 1024 * 1024;
+  let { total_bytes } = queries.getTotalStorageBytes.get();
+
+  while (total_bytes + neededBytes > capBytes) {
+    const oldest = queries.getOldestFiles.get();
+    if (!oldest) break;
+
+    const encryptedPath = path.join(config.storage.path, oldest.encrypted_name);
+    if (fs.existsSync(encryptedPath)) {
+      fs.unlinkSync(encryptedPath);
+    }
+    queries.deleteFile.run(oldest.id);
+    console.log(`[Storage] Evicted "${oldest.original_name}" (${formatFileSize(oldest.size_bytes)}) to make room`);
+    total_bytes -= oldest.size_bytes;
+  }
+
+  if (total_bytes + neededBytes > capBytes) {
+    throw new Error(`File (${formatFileSize(neededBytes)}) exceeds the total storage cap of ${config.storage.maxTotalStorageGB} GB`);
+  }
+}
+
 async function saveFileFromPath(filePath, metadata) {
+  const stats = fs.statSync(filePath);
+  ensureStorageSpace(stats.size);
+
   const fileId = uuidv4();
   const encryptedName = `${fileId}.enc`;
   const encryptedPath = path.join(config.storage.path, encryptedName);
-  const stats = fs.statSync(filePath);
+  const expiresAt = computeExpiresAt();
 
   const { iv, authTag } = await encryptFile(filePath, encryptedPath);
 
@@ -24,18 +53,22 @@ async function saveFileFromPath(filePath, metadata) {
     metadata.channelId || null,
     metadata.guildId,
     iv,
-    authTag
+    authTag,
+    expiresAt
   );
 
   fs.unlinkSync(filePath);
 
-  return { fileId, size: stats.size };
+  return { fileId, size: stats.size, expiresAt };
 }
 
 async function saveFileFromBuffer(buffer, metadata) {
+  ensureStorageSpace(buffer.length);
+
   const fileId = uuidv4();
   const encryptedName = `${fileId}.enc`;
   const encryptedPath = path.join(config.storage.path, encryptedName);
+  const expiresAt = computeExpiresAt();
 
   const { encrypted, iv, authTag } = await encryptBuffer(buffer);
   fs.writeFileSync(encryptedPath, encrypted);
@@ -51,10 +84,11 @@ async function saveFileFromBuffer(buffer, metadata) {
     metadata.channelId || null,
     metadata.guildId,
     iv,
-    authTag
+    authTag,
+    expiresAt
   );
 
-  return { fileId, size: buffer.length };
+  return { fileId, size: buffer.length, expiresAt };
 }
 
 function getDecryptStream(fileRecord) {
@@ -83,4 +117,4 @@ function formatFileSize(bytes) {
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
-module.exports = { saveFileFromPath, saveFileFromBuffer, getDecryptStream, deleteFileFromDisk, formatFileSize };
+module.exports = { saveFileFromPath, saveFileFromBuffer, getDecryptStream, deleteFileFromDisk, formatFileSize, ensureStorageSpace };
