@@ -1,0 +1,29 @@
+{
+  "name": "vaultbot",
+  "version": "1.0.0",
+  "description": "Self-hosted, encrypted file sharing bot for Discord",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "deploy-commands": "node src/bot/deployCommands.js"
+  },
+  "keywords": [
+    "discord",
+    "file-sharing",
+    "encrypted",
+    "self-hosted"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.8.0",
+    "discord.js": "^14.26.2",
+    "dotenv": "^17.4.0",
+    "express": "^5.2.1",
+    "multer": "^2.1.1",
+    "uuid": "^13.0.0"
+  }
+}

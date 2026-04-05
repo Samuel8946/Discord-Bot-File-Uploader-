@@ -1,0 +1,13 @@
+services:
+  vaultbot:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    volumes:
+      - vaultbot-data:/app/data
+
+volumes:
+  vaultbot-data:

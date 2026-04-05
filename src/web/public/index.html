@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VaultBot — Upload</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 0.3rem;
+      color: #fff;
+    }
+
+    .subtitle {
+      color: #8888a0;
+      margin-bottom: 2rem;
+      font-size: 0.9rem;
+    }
+
+    .drop-zone {
+      border: 2px dashed #3a3a5c;
+      border-radius: 12px;
+      padding: 3rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: #16162a;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #5865f2;
+      background: #1a1a35;
+    }
+
+    .drop-zone p {
+      color: #8888a0;
+      font-size: 0.95rem;
+    }
+
+    .drop-zone .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.8rem;
+      display: block;
+      color: #5865f2;
+    }
+
+    .drop-zone .browse {
+      color: #5865f2;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .file-info {
+      margin-top: 1.5rem;
+      padding: 1rem 1.2rem;
+      background: #16162a;
+      border-radius: 8px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .file-info.show { display: flex; }
+
+    .file-name {
+      font-weight: 500;
+      word-break: break-all;
+    }
+
+    .file-size {
+      color: #8888a0;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      margin-left: 1rem;
+    }
+
+    .progress-wrap {
+      margin-top: 1.2rem;
+      display: none;
+    }
+
+    .progress-wrap.show { display: block; }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #2a2a4a;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #5865f2;
+      border-radius: 3px;
+      transition: width 0.3s;
+    }
+
+    .progress-text {
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+      color: #8888a0;
+      text-align: right;
+    }
+
+    .btn {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 0.85rem;
+      background: #5865f2;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: #4752c4; }
+    .btn:disabled { background: #3a3a5c; cursor: not-allowed; }
+
+    .result {
+      margin-top: 1.5rem;
+      padding: 1.2rem;
+      border-radius: 8px;
+      display: none;
+      text-align: center;
+    }
+
+    .result.success {
+      display: block;
+      background: #1a3a2a;
+      border: 1px solid #57f287;
+    }
+
+    .result.error {
+      display: block;
+      background: #3a1a1a;
+      border: 1px solid #ed4245;
+    }
+
+    .result a {
+      color: #57f287;
+      word-break: break-all;
+    }
+
+    .encrypted-badge {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.3rem 0.8rem;
+      background: #1a2a1a;
+      border: 1px solid #3a5a3a;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      color: #57f287;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>VaultBot Upload</h1>
+    <p class="subtitle">Your file will be encrypted and stored securely.</p>
+
+    <div class="drop-zone" id="dropZone">
+      <span class="icon">&#128274;</span>
+      <p>Drag &amp; drop your file here<br>or <span class="browse" id="browseBtn">browse</span></p>
+    </div>
+
+    <input type="file" id="fileInput" hidden>
+
+    <div class="file-info" id="fileInfo">
+      <span class="file-name" id="fileName"></span>
+      <span class="file-size" id="fileSize"></span>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">0%</div>
+    </div>
+
+    <button class="btn" id="uploadBtn" disabled>Upload to Vault</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const browseBtn = document.getElementById('browseBtn');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const result = document.getElementById('result');
+
+    let selectedFile = null;
+    const token = window.location.pathname.split('/').pop();
+
+    browseBtn.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('click', (e) => {
+      if (e.target !== browseBtn) fileInput.click();
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files.length) selectFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) selectFile(fileInput.files[0]);
+    });
+
+    function selectFile(file) {
+      selectedFile = file;
+      fileName.textContent = file.name;
+      fileSize.textContent = formatBytes(file.size);
+      fileInfo.classList.add('show');
+      uploadBtn.disabled = false;
+      result.className = 'result';
+      result.style.display = 'none';
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      uploadBtn.disabled = true;
+      progressWrap.classList.add('show');
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/upload/${token}`);
+
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          progressFill.style.width = pct + '%';
+          progressText.textContent = pct + '%';
+        }
+      });
+
+      xhr.onload = () => {
+        if (xhr.status === 200) {
+          const data = JSON.parse(xhr.responseText);
+          result.className = 'result success';
+          result.innerHTML =
+            `<strong>Upload complete!</strong><br><br>` +
+            `<a href="${data.downloadUrl}" target="_blank">${data.downloadUrl}</a><br>` +
+            `<span style="color:#8888a0">${data.size}</span><br>` +
+            `<span class="encrypted-badge">Encrypted at rest</span>`;
+        } else {
+          let msg = 'Upload failed.';
+          try { msg = JSON.parse(xhr.responseText).error; } catch {}
+          result.className = 'result error';
+          result.innerHTML = `<strong>${msg}</strong>`;
+          uploadBtn.disabled = false;
+        }
+      };
+
+      xhr.onerror = () => {
+        result.className = 'result error';
+        result.innerHTML = '<strong>Network error. Please try again.</strong>';
+        uploadBtn.disabled = false;
+      };
+
+      xhr.send(formData);
+    });
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + units[i];
+    }
+  </script>
+</body>
+</html>
