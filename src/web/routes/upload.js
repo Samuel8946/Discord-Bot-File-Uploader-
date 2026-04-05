@@ -29,7 +29,7 @@ router.get('/:token', (req, res) => {
   }
 
   if (tokenRecord.mode === 'torrent') {
-    return res.sendFile(path.join(__dirname, '../public/seed.html'));
+    return res.sendFile(path.join(__dirname, '../public/p2p.html'));
   }
 
   res.sendFile(path.join(__dirname, '../public/index.html'));

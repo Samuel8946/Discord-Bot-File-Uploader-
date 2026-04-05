@@ -79,7 +79,7 @@ router.get('/p2p/:id', (req, res) => {
     activeShares.delete(req.params.id);
     return res.status(410).send(expiredSharePage());
   }
-  res.sendFile(path.join(__dirname, '../public/peer-download.html'));
+  res.sendFile(path.join(__dirname, '../public/p2p.html'));
 });
 
 function expiredSharePage() {

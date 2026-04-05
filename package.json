@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "deploy-commands": "node src/bot/deployCommands.js"
+    "deploy-commands": "node src/bot/deployCommands.js",
+    "build": "node scripts/build-webtorrent.js"
   },
   "keywords": [
     "discord",
@@ -20,10 +21,18 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.8.0",
+    "buffer": "^6.0.3",
+    "crypto-browserify": "^3.12.1",
     "discord.js": "^14.26.2",
     "dotenv": "^17.4.0",
+    "esbuild": "^0.28.0",
+    "events": "^3.3.0",
     "express": "^5.2.1",
     "multer": "^2.1.1",
-    "uuid": "^13.0.0"
+    "path-browserify": "^1.0.1",
+    "process": "^0.11.10",
+    "stream-browserify": "^3.0.0",
+    "uuid": "^13.0.0",
+    "webtorrent": "^2.8.5"
   }
 }

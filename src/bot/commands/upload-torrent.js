@@ -10,12 +10,14 @@ module.exports = {
 
   async execute(interaction) {
     if (!interaction.guild) {
-      return interaction.reply({ content: 'This command can only be used in a server.', flags: MessageFlags.Ephemeral });
+      return await interaction.reply({ content: 'This command can only be used in a server.', flags: MessageFlags.Ephemeral });
     }
 
     if (!canUpload(interaction.member, interaction.guildId)) {
-      return interaction.reply({ content: 'You do not have permission to upload files.', flags: MessageFlags.Ephemeral });
+      return await interaction.reply({ content: 'You do not have permission to upload files.', flags: MessageFlags.Ephemeral });
     }
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const { token, expiresAt } = createUploadToken(
       interaction.user.id,
@@ -39,6 +41,6 @@ module.exports = {
       .setColor(0xFEE75C)
       .setFooter({ text: 'VaultBot — Browser P2P (zero server storage)' });
 
-    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+    await interaction.editReply({ embeds: [embed] });
   },
 };

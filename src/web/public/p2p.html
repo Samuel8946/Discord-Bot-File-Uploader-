@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VaultBot — P2P Share</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f1a; color: #e0e0e0;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    }
+    .container { width: 100%; max-width: 560px; padding: 2rem; }
+    h1 { font-size: 1.6rem; margin-bottom: 0.3rem; color: #fff; }
+    .subtitle { color: #8888a0; margin-bottom: 2rem; font-size: 0.9rem; }
+
+    .drop-zone {
+      border: 2px dashed #3a3a5c; border-radius: 12px; padding: 3rem 1.5rem;
+      text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+      background: #16162a;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: #fee75c; background: #1a1a35; }
+    .drop-zone p { color: #8888a0; font-size: 0.95rem; }
+    .drop-zone .icon { font-size: 2.5rem; margin-bottom: 0.8rem; display: block; color: #fee75c; }
+    .drop-zone .browse { color: #fee75c; text-decoration: underline; cursor: pointer; }
+
+    .file-info {
+      margin-top: 1.5rem; padding: 1rem 1.2rem; background: #16162a;
+      border-radius: 8px; display: none; justify-content: space-between; align-items: center;
+    }
+    .file-info.show { display: flex; }
+    .file-name { font-weight: 500; word-break: break-all; }
+    .file-size { color: #8888a0; font-size: 0.85rem; white-space: nowrap; margin-left: 1rem; }
+
+    .btn {
+      margin-top: 1.5rem; width: 100%; padding: 0.85rem;
+      background: #fee75c; color: #0f0f1a; border: none; border-radius: 8px;
+      font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s;
+    }
+    .btn:hover { background: #fdd835; }
+    .btn:disabled { background: #3a3a5c; color: #666; cursor: not-allowed; }
+
+    .screen { display: none; }
+    .screen.show { display: block; }
+
+    .warning-box {
+      background: #2a2a1a; border: 1px solid #fee75c; border-radius: 8px;
+      padding: 1rem 1.2rem; margin-bottom: 1.5rem; text-align: center;
+    }
+    .warning-box strong { color: #fee75c; }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1.5rem; }
+    .stat-grid.three-col { grid-template-columns: 1fr 1fr 1fr; }
+    .stat-box { background: #16162a; border-radius: 8px; padding: 1rem; text-align: center; }
+    .stat-label { color: #8888a0; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.3rem; }
+    .stat-value { font-size: 1.2rem; font-weight: 600; color: #fff; }
+    .stat-value.peers { color: #57f287; }
+    .stat-value.highlight { color: #fee75c; }
+
+    .status-text {
+      text-align: center; padding: 0.8rem; border-radius: 8px; font-weight: 500; margin-bottom: 1rem;
+    }
+    .status-text.active { background: #1a2a1a; border: 1px solid #57f287; color: #57f287; }
+    .status-text.waiting { background: #2a2a1a; border: 1px solid #fee75c; color: #fee75c; }
+    .status-text.done { background: #1a2a1a; border: 1px solid #57f287; color: #57f287; }
+
+    .progress-bar { width: 100%; height: 8px; background: #2a2a4a; border-radius: 4px; overflow: hidden; margin: 1rem 0; }
+    .progress-fill { height: 100%; width: 0%; background: #57f287; border-radius: 4px; transition: width 0.3s; }
+
+    .error-msg {
+      margin-top: 1.5rem; padding: 1.2rem; border-radius: 8px; display: none;
+      text-align: center; background: #3a1a1a; border: 1px solid #ed4245; color: #ed4245;
+    }
+    .error-msg.show { display: block; }
+
+    .download-btn {
+      display: none; margin-top: 1.5rem; width: 100%; padding: 0.85rem;
+      background: #57f287; color: #0f0f1a; border: none; border-radius: 8px;
+      font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center;
+    }
+    .download-btn.show { display: block; }
+    .download-btn:hover { background: #3ddb6e; }
+
+    input[type="file"] { display: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- SEED MODE: uploader drops a file -->
+  <div class="container screen" id="seedForm">
+    <h1>P2P File Share</h1>
+    <p class="subtitle">Your browser will share the file directly with others. Nothing is stored on the server.</p>
+
+    <div class="drop-zone" id="dropZone">
+      <span class="icon">&#127760;</span>
+      <p>Drag &amp; drop your file here<br>or <span class="browse" id="browseBtn">browse</span></p>
+    </div>
+    <input type="file" id="fileInput">
+
+    <div class="file-info" id="fileInfo">
+      <span class="file-name" id="fileName"></span>
+      <span class="file-size" id="fileSize"></span>
+    </div>
+
+    <button class="btn" id="seedBtn" disabled>Start Sharing</button>
+    <div class="error-msg" id="seedError"></div>
+  </div>
+
+  <!-- SEEDING SCREEN: file is being shared -->
+  <div class="container screen" id="seedingScreen">
+    <h1>Sharing Active</h1>
+    <div class="warning-box">
+      <strong>Keep this tab open!</strong><br>
+      Your browser is the source. Closing this tab stops the share.
+    </div>
+    <div id="seedStatus" class="status-text waiting">Waiting for peers...</div>
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-label">Peers</div>
+        <div class="stat-value peers" id="seedPeers">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Uploaded</div>
+        <div class="stat-value highlight" id="seedUploaded">0 B</div>
+      </div>
+    </div>
+    <div class="file-info show">
+      <span class="file-name" id="seedFileName"></span>
+      <span class="file-size" id="seedFileSize"></span>
+    </div>
+    <p style="text-align:center; color:#8888a0; font-size:0.85rem; margin-top:1rem;">
+      The download link has been posted in your Discord channel.
+    </p>
+  </div>
+
+  <!-- DOWNLOAD MODE: downloader receives a file -->
+  <div class="container screen" id="downloadScreen">
+    <h1>P2P Download</h1>
+    <p class="subtitle">Downloading directly from the sharer's browser.</p>
+    <div style="text-align:center;">
+      <div class="file-name" id="dlFileName" style="font-size:1.1rem; margin-bottom:0.3rem;">Connecting...</div>
+      <div class="file-size" id="dlFileSize" style="color:#8888a0;"></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="dlProgress"></div></div>
+    <div id="dlStatus" class="status-text waiting">Looking for the sharer...</div>
+    <div class="stat-grid three-col">
+      <div class="stat-box">
+        <div class="stat-label">Peers</div>
+        <div class="stat-value peers" id="dlPeers">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Speed</div>
+        <div class="stat-value" id="dlSpeed">-</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Downloaded</div>
+        <div class="stat-value highlight" id="dlDownloaded">0 B</div>
+      </div>
+    </div>
+    <a class="download-btn" id="dlSaveBtn" download>Save File</a>
+    <div class="error-msg" id="dlError"></div>
+  </div>
+
+  <script src="/webtorrent-bundle.js"></script>
+  <script>
+    var WebTorrent = WebTorrentBundle.default || WebTorrentBundle;
+    var TRACKERS = [
+      'wss://tracker.openwebtorrent.com',
+      'wss://tracker.btorrent.xyz',
+      'wss://tracker.webtorrent.dev'
+    ];
+
+    var pageMode = detectMode();
+
+    function detectMode() {
+      var p = window.location.pathname;
+      if (p.startsWith('/p2p/')) return 'download';
+      return 'seed';
+    }
+
+    if (typeof WebTorrent === 'undefined' || typeof WebTorrent !== 'function') {
+      showGlobalError('WebTorrent failed to load. Try refreshing or disabling ad-blockers.');
+    } else if (pageMode === 'seed') {
+      initSeedMode();
+    } else {
+      initDownloadMode();
+    }
+
+    /* =========== SEED MODE =========== */
+    function initSeedMode() {
+      var form = document.getElementById('seedForm');
+      form.classList.add('show');
+
+      var dropZone = document.getElementById('dropZone');
+      var fileInput = document.getElementById('fileInput');
+      var browseBtn = document.getElementById('browseBtn');
+      var fileInfo = document.getElementById('fileInfo');
+      var fileName = document.getElementById('fileName');
+      var fileSize = document.getElementById('fileSize');
+      var seedBtn = document.getElementById('seedBtn');
+      var seedError = document.getElementById('seedError');
+      var selectedFile = null;
+      var token = window.location.pathname.split('/').pop();
+
+      browseBtn.addEventListener('click', function() { fileInput.click(); });
+      dropZone.addEventListener('click', function(e) { if (e.target !== browseBtn) fileInput.click(); });
+
+      ['dragenter','dragover'].forEach(function(evt) {
+        dropZone.addEventListener(evt, function(e) { e.preventDefault(); dropZone.classList.add('dragover'); });
+      });
+      ['dragleave','drop'].forEach(function(evt) {
+        dropZone.addEventListener(evt, function(e) { e.preventDefault(); dropZone.classList.remove('dragover'); });
+      });
+      dropZone.addEventListener('drop', function(e) {
+        if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', function() {
+        if (fileInput.files.length) pickFile(fileInput.files[0]);
+      });
+
+      function pickFile(file) {
+        selectedFile = file;
+        fileName.textContent = file.name;
+        fileSize.textContent = formatBytes(file.size);
+        fileInfo.classList.add('show');
+        seedBtn.disabled = false;
+        seedError.className = 'error-msg';
+      }
+
+      seedBtn.addEventListener('click', function() {
+        if (!selectedFile) return;
+        seedBtn.disabled = true;
+        seedBtn.textContent = 'Preparing file...';
+        seedError.className = 'error-msg';
+        startSeed(selectedFile, token, seedBtn, seedError);
+      });
+    }
+
+    function startSeed(file, token, btn, errEl) {
+      var client;
+      try { client = new WebTorrent(); }
+      catch(e) { showSeedError(errEl, btn, 'Failed to init WebTorrent: ' + e.message); return; }
+
+      var seeded = false;
+      var elapsed = 0;
+      var timer = setInterval(function() { elapsed++; if (!seeded) btn.textContent = 'Hashing file... (' + elapsed + 's)'; }, 1000);
+
+      var timeout = setTimeout(function() {
+        if (!seeded) { clearInterval(timer); try { client.destroy(); } catch(x){} showSeedError(errEl, btn, 'Timed out. Try a smaller file or refresh.'); }
+      }, 180000);
+
+      client.on('error', function(err) { clearTimeout(timeout); clearInterval(timer); showSeedError(errEl, btn, 'WebTorrent: ' + err.message); });
+
+      client.seed(file, { announce: TRACKERS }, function(torrent) {
+        seeded = true;
+        clearTimeout(timeout);
+        clearInterval(timer);
+        btn.textContent = 'Notifying Discord...';
+
+        fetch('/api/torrent/' + token, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ magnetURI: torrent.magnetURI, fileName: file.name, fileSize: file.size })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.success) { showSeedError(errEl, btn, data.error || 'Discord notification failed.'); return; }
+          showSeedingScreen(torrent, file);
+        })
+        .catch(function() { showSeedError(errEl, btn, 'Could not reach the server.'); });
+      });
+    }
+
+    function showSeedingScreen(torrent, file) {
+      document.getElementById('seedForm').classList.remove('show');
+      var screen = document.getElementById('seedingScreen');
+      screen.classList.add('show');
+      document.getElementById('seedFileName').textContent = file.name;
+      document.getElementById('seedFileSize').textContent = formatBytes(file.size);
+
+      setInterval(function() {
+        document.getElementById('seedPeers').textContent = torrent.numPeers;
+        document.getElementById('seedUploaded').textContent = formatBytes(torrent.uploaded);
+        var st = document.getElementById('seedStatus');
+        if (torrent.numPeers > 0) { st.textContent = 'Sharing with ' + torrent.numPeers + ' peer(s)'; st.className = 'status-text active'; }
+        else { st.textContent = 'Waiting for peers...'; st.className = 'status-text waiting'; }
+      }, 1000);
+
+      window.addEventListener('beforeunload', function(e) { e.preventDefault(); e.returnValue = 'Closing stops the share.'; });
+    }
+
+    function showSeedError(el, btn, msg) { el.textContent = msg; el.classList.add('show'); btn.disabled = false; btn.textContent = 'Start Sharing'; }
+
+    /* =========== DOWNLOAD MODE =========== */
+    function initDownloadMode() {
+      var screen = document.getElementById('downloadScreen');
+      screen.classList.add('show');
+      var shareId = window.location.pathname.split('/').pop();
+
+      fetch('/api/p2p/' + shareId)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.magnetURI) { showDlError('This share is no longer available. The sharer may have closed their tab.'); return; }
+          document.getElementById('dlFileName').textContent = data.fileName || 'File';
+          document.getElementById('dlFileSize').textContent = data.fileSize ? formatBytes(data.fileSize) : '';
+          startDownload(data.magnetURI);
+        })
+        .catch(function() { showDlError('Could not reach the server.'); });
+    }
+
+    function startDownload(magnetURI) {
+      var client;
+      try { client = new WebTorrent(); }
+      catch(e) { showDlError('Failed to init WebTorrent: ' + e.message); return; }
+
+      client.on('error', function(err) { showDlError('WebTorrent: ' + err.message); });
+
+      client.add(magnetURI, { announce: TRACKERS }, function(torrent) {
+        document.getElementById('dlFileName').textContent = torrent.name || document.getElementById('dlFileName').textContent;
+        document.getElementById('dlFileSize').textContent = formatBytes(torrent.length);
+
+        var iv = setInterval(function() {
+          var pct = Math.round(torrent.progress * 100);
+          document.getElementById('dlProgress').style.width = pct + '%';
+          var st = document.getElementById('dlStatus');
+          st.textContent = pct + '% complete';
+          st.className = 'status-text active';
+          document.getElementById('dlPeers').textContent = torrent.numPeers;
+          document.getElementById('dlSpeed').textContent = formatBytes(torrent.downloadSpeed) + '/s';
+          document.getElementById('dlDownloaded').textContent = formatBytes(torrent.downloaded);
+        }, 500);
+
+        torrent.on('done', function() {
+          clearInterval(iv);
+          document.getElementById('dlProgress').style.width = '100%';
+          var st = document.getElementById('dlStatus');
+          st.textContent = 'Download complete!';
+          st.className = 'status-text done';
+          document.getElementById('dlSpeed').textContent = '-';
+          document.getElementById('dlDownloaded').textContent = formatBytes(torrent.downloaded);
+
+          torrent.files.forEach(function(f) {
+            f.blob().then(function(blob) {
+              var url = URL.createObjectURL(blob);
+              var btn = document.getElementById('dlSaveBtn');
+              btn.href = url;
+              btn.download = f.name;
+              btn.textContent = 'Save ' + f.name;
+              btn.classList.add('show');
+            }).catch(function() {});
+          });
+        });
+      });
+    }
+
+    function showDlError(msg) {
+      var el = document.getElementById('dlError');
+      el.textContent = msg;
+      el.classList.add('show');
+      document.getElementById('dlStatus').textContent = 'Error';
+      document.getElementById('dlStatus').className = 'status-text';
+      document.getElementById('dlStatus').style.borderColor = '#ed4245';
+      document.getElementById('dlStatus').style.color = '#ed4245';
+    }
+
+    /* =========== HELPERS =========== */
+    function showGlobalError(msg) {
+      document.body.innerHTML = '<div style="text-align:center;padding:3rem;color:#ed4245;"><h1>Error</h1><p>' + msg + '</p></div>';
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      var k = 1024;
+      var units = ['B','KB','MB','GB','TB'];
+      var i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + units[i];
+    }
+  </script>
+</body>
+</html>
