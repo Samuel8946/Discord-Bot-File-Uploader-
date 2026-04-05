@@ -125,6 +125,22 @@ All files are encrypted with AES-256-GCM before being written to disk. The encry
 
 ---
 
+## Publish to GitHub
+
+This folder is already a Git repository with an initial commit on branch `main`.
+
+1. Create a **new empty** repository on GitHub (no README/license if you already have them here).
+2. Add the remote and push:
+
+```bash
+git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
+git push -u origin main
+```
+
+Replace the URL with your repository. Do not commit `.env`, `.env.local`, or `data/` — they stay local (see `.gitignore`).
+
+---
+
 ## License
 
-MIT
+[MIT](LICENSE)
