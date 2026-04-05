@@ -82,11 +82,75 @@
     .download-btn.show { display: block; }
     .download-btn:hover { background: #3ddb6e; }
 
+    .hash-progress {
+      display: none; margin-top: 1rem;
+    }
+    .hash-progress.show { display: block; }
+    .hash-progress-info {
+      display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.85rem;
+    }
+    .hash-progress-info #hashLabel { color: #fee75c; }
+    .hash-progress-info #hashPct { color: #fff; font-weight: 600; }
+
+    .file-list { margin-top: 1rem; }
+    .file-list .file-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.6rem 1rem; background: #16162a; border-radius: 6px; margin-bottom: 0.4rem;
+    }
+    .file-list .file-item .file-name { font-weight: 500; word-break: break-all; font-size: 0.9rem; flex: 1; min-width: 0; }
+    .file-list .file-item .file-size { color: #8888a0; font-size: 0.8rem; white-space: nowrap; margin-left: 1rem; min-width: 5.5rem; text-align: right; }
+    .file-list .file-item .remove-file {
+      background: none; border: none; color: #ed4245; cursor: pointer; font-size: 1.1rem;
+      margin-left: 0.8rem; padding: 0 0.3rem; line-height: 1;
+    }
+    .file-list .file-item .remove-file:hover { color: #ff6b6b; }
+    .file-list-summary { color: #8888a0; font-size: 0.8rem; margin-top: 0.4rem; text-align: right; }
+
+    .dl-file-list { margin-top: 1rem; }
+    .dl-file-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.5rem 1rem; background: #16162a; border-radius: 6px; margin-bottom: 0.4rem;
+    }
+    .dl-file-item .file-name { flex: 1; min-width: 0; font-weight: 500; word-break: break-all; font-size: 0.9rem; }
+    .dl-file-item .file-size { color: #8888a0; font-size: 0.8rem; white-space: nowrap; margin-left: 1rem; min-width: 5.5rem; text-align: right; }
+    .dl-file-item .dl-item-btn {
+      margin-left: 0.8rem; padding: 0.35rem 0.8rem; background: #57f287; color: #0f0f1a;
+      border: none; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; white-space: nowrap;
+    }
+    .dl-file-item .dl-item-btn:hover { background: #3ddb6e; }
+
     input[type="file"] { display: none; }
     .hidden { display: none !important; }
+
+    .full-drop-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 15, 26, 0.92);
+      z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .full-drop-overlay.show { display: flex; }
+    .full-drop-overlay.show ~ * .drop-zone { border-color: #3a3a5c !important; background: #16162a !important; }
+    .full-drop-overlay-inner {
+      border: 3px dashed #fee75c;
+      border-radius: 20px;
+      padding: 4rem 3rem;
+      text-align: center;
+      pointer-events: none;
+    }
+    .full-drop-overlay-inner .icon { font-size: 3.5rem; display: block; margin-bottom: 1rem; }
+    .full-drop-overlay-inner p { font-size: 1.2rem; color: #e0e0e0; font-weight: 500; }
   </style>
 </head>
 <body>
+  <div class="full-drop-overlay" id="fullDropOverlay">
+    <div class="full-drop-overlay-inner">
+      <span class="icon">&#127760;</span>
+      <p>Drop your file to share</p>
+    </div>
+  </div>
+
   <!-- SEED MODE: uploader drops a file -->
   <div class="container screen" id="seedForm">
     <h1>P2P File Share</h1>
@@ -94,16 +158,20 @@
 
     <div class="drop-zone" id="dropZone">
       <span class="icon">&#127760;</span>
-      <p>Drag &amp; drop your file here<br>or <span class="browse" id="browseBtn">browse</span></p>
+      <p>Drag &amp; drop your files here<br>or <span class="browse" id="browseBtn">browse</span></p>
     </div>
-    <input type="file" id="fileInput">
+    <input type="file" id="fileInput" multiple>
 
-    <div class="file-info" id="fileInfo">
-      <span class="file-name" id="fileName"></span>
-      <span class="file-size" id="fileSize"></span>
-    </div>
+    <div class="file-list" id="fileList"></div>
 
     <button class="btn" id="seedBtn" disabled>Start Sharing</button>
+    <div class="hash-progress" id="hashProgress">
+      <div class="hash-progress-info">
+        <span id="hashLabel">Hashing file...</span>
+        <span id="hashPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="hashBar"></div></div>
+    </div>
     <div class="error-msg" id="seedError"></div>
   </div>
 
@@ -125,10 +193,7 @@
         <div class="stat-value highlight" id="seedUploaded">0 B</div>
       </div>
     </div>
-    <div class="file-info show">
-      <span class="file-name" id="seedFileName"></span>
-      <span class="file-size" id="seedFileSize"></span>
-    </div>
+    <div id="seedFileList" class="file-list"></div>
     <p style="text-align:center; color:#8888a0; font-size:0.85rem; margin-top:1rem;">
       The download link has been posted in your Discord channel.
     </p>
@@ -158,7 +223,8 @@
         <div class="stat-value highlight" id="dlDownloaded">0 B</div>
       </div>
     </div>
-    <a class="download-btn" id="dlSaveBtn" download>Save File</a>
+    <button class="download-btn" id="dlSaveAllBtn" style="display:none;">Save All Files</button>
+    <div id="dlSaveList" class="dl-file-list"></div>
     <div class="error-msg" id="dlError"></div>
   </div>
 
@@ -195,12 +261,10 @@
       var dropZone = document.getElementById('dropZone');
       var fileInput = document.getElementById('fileInput');
       var browseBtn = document.getElementById('browseBtn');
-      var fileInfo = document.getElementById('fileInfo');
-      var fileName = document.getElementById('fileName');
-      var fileSize = document.getElementById('fileSize');
+      var fileListEl = document.getElementById('fileList');
       var seedBtn = document.getElementById('seedBtn');
       var seedError = document.getElementById('seedError');
-      var selectedFile = null;
+      var selectedFiles = [];
       var token = window.location.pathname.split('/').pop();
 
       browseBtn.addEventListener('click', function() { fileInput.click(); });
@@ -213,71 +277,225 @@
         dropZone.addEventListener(evt, function(e) { e.preventDefault(); dropZone.classList.remove('dragover'); });
       });
       dropZone.addEventListener('drop', function(e) {
-        if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]);
+        if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
       });
       fileInput.addEventListener('change', function() {
-        if (fileInput.files.length) pickFile(fileInput.files[0]);
+        if (fileInput.files.length) addFiles(fileInput.files);
+        fileInput.value = '';
       });
 
-      function pickFile(file) {
-        selectedFile = file;
-        fileName.textContent = file.name;
-        fileSize.textContent = formatBytes(file.size);
-        fileInfo.classList.add('show');
-        seedBtn.disabled = false;
+      var fullDropOverlay = document.getElementById('fullDropOverlay');
+      var dragCounter = 0;
+      document.addEventListener('dragenter', function(e) {
+        e.preventDefault(); dragCounter++;
+        if (dragCounter === 1) {
+          fullDropOverlay.classList.add('show');
+          dropZone.classList.remove('dragover');
+        }
+      });
+      document.addEventListener('dragover', function(e) { e.preventDefault(); });
+      document.addEventListener('dragleave', function(e) {
+        e.preventDefault(); dragCounter--;
+        if (dragCounter <= 0) { dragCounter = 0; fullDropOverlay.classList.remove('show'); }
+      });
+      document.addEventListener('drop', function(e) {
+        e.preventDefault(); dragCounter = 0;
+        fullDropOverlay.classList.remove('show');
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+      });
+
+      function addFiles(fileListObj) {
+        for (var i = 0; i < fileListObj.length; i++) {
+          var dup = false;
+          for (var j = 0; j < selectedFiles.length; j++) {
+            if (selectedFiles[j].name === fileListObj[i].name && selectedFiles[j].size === fileListObj[i].size) { dup = true; break; }
+          }
+          if (!dup) selectedFiles.push(fileListObj[i]);
+        }
+        renderFileList();
+      }
+
+      function removeFile(idx) {
+        selectedFiles.splice(idx, 1);
+        renderFileList();
+      }
+
+      function renderFileList() {
+        fileListEl.innerHTML = '';
+        var totalSize = 0;
+        selectedFiles.forEach(function(f, i) {
+          totalSize += f.size;
+          var item = document.createElement('div');
+          item.className = 'file-item';
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'file-name';
+          nameSpan.textContent = f.name;
+          var sizeSpan = document.createElement('span');
+          sizeSpan.className = 'file-size';
+          sizeSpan.textContent = formatBytes(f.size);
+          var rmBtn = document.createElement('button');
+          rmBtn.className = 'remove-file';
+          rmBtn.textContent = '\u00d7';
+          rmBtn.title = 'Remove';
+          rmBtn.addEventListener('click', function() { removeFile(i); });
+          item.appendChild(nameSpan);
+          item.appendChild(sizeSpan);
+          item.appendChild(rmBtn);
+          fileListEl.appendChild(item);
+        });
+        if (selectedFiles.length > 1) {
+          var summary = document.createElement('div');
+          summary.className = 'file-list-summary';
+          summary.textContent = selectedFiles.length + ' files \u00b7 ' + formatBytes(totalSize) + ' total';
+          fileListEl.appendChild(summary);
+        }
+        seedBtn.disabled = selectedFiles.length === 0;
         seedError.className = 'error-msg';
       }
 
       seedBtn.addEventListener('click', function() {
-        if (!selectedFile) return;
+        if (selectedFiles.length === 0) return;
         seedBtn.disabled = true;
-        seedBtn.textContent = 'Preparing file...';
+        seedBtn.textContent = 'Preparing files...';
         seedError.className = 'error-msg';
-        startSeed(selectedFile, token, seedBtn, seedError);
+        startSeed(selectedFiles, token, seedBtn, seedError);
       });
     }
 
-    function startSeed(file, token, btn, errEl) {
-      var client;
-      try { client = new WebTorrent(); }
-      catch(e) { showSeedError(errEl, btn, 'Failed to init WebTorrent: ' + e.message); return; }
-
-      var seeded = false;
-      var elapsed = 0;
-      var timer = setInterval(function() { elapsed++; if (!seeded) btn.textContent = 'Hashing file... (' + elapsed + 's)'; }, 1000);
-
-      var timeout = setTimeout(function() {
-        if (!seeded) { clearInterval(timer); try { client.destroy(); } catch(x){} showSeedError(errEl, btn, 'Timed out. Try a smaller file or refresh.'); }
-      }, 180000);
-
-      client.on('error', function(err) { clearTimeout(timeout); clearInterval(timer); showSeedError(errEl, btn, 'WebTorrent: ' + err.message); });
-
-      client.seed(file, { announce: TRACKERS }, function(torrent) {
-        seeded = true;
-        clearTimeout(timeout);
-        clearInterval(timer);
-        btn.textContent = 'Notifying Discord...';
-
-        fetch('/api/torrent/' + token, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ magnetURI: torrent.magnetURI, fileName: file.name, fileSize: file.size })
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          if (!data.success) { showSeedError(errEl, btn, data.error || 'Discord notification failed.'); return; }
-          showSeedingScreen(torrent, file);
-        })
-        .catch(function() { showSeedError(errEl, btn, 'Could not reach the server.'); });
+    function readFileWithProgress(file, onProgress) {
+      return new Promise(function(resolve, reject) {
+        var reader = file.stream().getReader();
+        var loaded = 0;
+        function pump() {
+          reader.read().then(function(result) {
+            if (result.done) { resolve(); return; }
+            loaded += result.value.length;
+            onProgress(loaded);
+            pump();
+          }).catch(reject);
+        }
+        pump();
       });
     }
 
-    function showSeedingScreen(torrent, file) {
+    function startSeed(files, token, btn, errEl) {
+      var hashProgress = document.getElementById('hashProgress');
+      var hashBar = document.getElementById('hashBar');
+      var hashPct = document.getElementById('hashPct');
+      var hashLabel = document.getElementById('hashLabel');
+      hashProgress.classList.add('show');
+
+      var totalSize = 0;
+      for (var i = 0; i < files.length; i++) totalSize += files[i].size;
+
+      var globalLoaded = 0;
+      var fileIdx = 0;
+      var startTime = Date.now();
+      var label = files.length > 1 ? 'Reading ' + files.length + ' files' : 'Reading file';
+
+      function updateBar(loaded) {
+        globalLoaded = loaded;
+        var pct = totalSize > 0 ? Math.round((loaded / totalSize) * 90) : 0;
+        var elapsed = Math.round((Date.now() - startTime) / 1000);
+        hashBar.style.width = pct + '%';
+        hashPct.textContent = pct + '%';
+        hashLabel.textContent = label + '... (' + elapsed + 's)';
+        btn.textContent = 'Reading... ' + pct + '%';
+      }
+
+      var prevLoaded = 0;
+
+      function readNext() {
+        if (fileIdx >= files.length) {
+          hashLabel.textContent = 'Hashing...';
+          btn.textContent = 'Hashing...';
+          hashBar.style.width = '90%';
+          hashPct.textContent = '90%';
+          doSeed();
+          return;
+        }
+        var f = files[fileIdx];
+        readFileWithProgress(f, function(loaded) {
+          updateBar(prevLoaded + loaded);
+        }).then(function() {
+          prevLoaded += f.size;
+          fileIdx++;
+          readNext();
+        }).catch(function(err) {
+          hashProgress.classList.remove('show');
+          showSeedError(errEl, btn, 'Failed to read file: ' + err.message);
+        });
+      }
+
+      function doSeed() {
+        var client;
+        try { client = new WebTorrent(); }
+        catch(e) { hashProgress.classList.remove('show'); showSeedError(errEl, btn, 'Failed to init WebTorrent: ' + e.message); return; }
+
+        var timeout = setTimeout(function() {
+          try { client.destroy(); } catch(x){}
+          hashProgress.classList.remove('show');
+          showSeedError(errEl, btn, 'Timed out. Try fewer or smaller files.');
+        }, 300000);
+
+        client.on('error', function(err) { clearTimeout(timeout); hashProgress.classList.remove('show'); showSeedError(errEl, btn, 'WebTorrent: ' + err.message); });
+
+        var fileArray = Array.prototype.slice.call(files);
+        client.seed(fileArray, { announce: TRACKERS }, function(torrent) {
+          clearTimeout(timeout);
+          hashBar.style.width = '100%';
+          hashPct.textContent = '100%';
+          hashLabel.textContent = 'Done!';
+          btn.textContent = 'Notifying Discord...';
+
+          var fileNames = [];
+          for (var i = 0; i < files.length; i++) fileNames.push(files[i].name);
+
+          fetch('/api/torrent/' + token, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ magnetURI: torrent.magnetURI, fileName: fileNames.join(', '), fileSize: totalSize, fileCount: files.length })
+          })
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (!data.success) { showSeedError(errEl, btn, data.error || 'Discord notification failed.'); return; }
+            showSeedingScreen(torrent, files, data.shareId);
+          })
+          .catch(function() { showSeedError(errEl, btn, 'Could not reach the server.'); });
+        });
+      }
+
+      readNext();
+    }
+
+    function showSeedingScreen(torrent, files, shareId) {
       document.getElementById('seedForm').classList.remove('show');
       var screen = document.getElementById('seedingScreen');
       screen.classList.add('show');
-      document.getElementById('seedFileName').textContent = file.name;
-      document.getElementById('seedFileSize').textContent = formatBytes(file.size);
+
+      var seedFileList = document.getElementById('seedFileList');
+      var totalSize = 0;
+      for (var i = 0; i < files.length; i++) {
+        totalSize += files[i].size;
+        var item = document.createElement('div');
+        item.className = 'file-item';
+        var nameSpan = document.createElement('span');
+        nameSpan.className = 'file-name';
+        nameSpan.textContent = files[i].name;
+        var sizeSpan = document.createElement('span');
+        sizeSpan.className = 'file-size';
+        sizeSpan.textContent = formatBytes(files[i].size);
+        item.appendChild(nameSpan);
+        item.appendChild(sizeSpan);
+        seedFileList.appendChild(item);
+      }
+      if (files.length > 1) {
+        var summary = document.createElement('div');
+        summary.className = 'file-list-summary';
+        summary.textContent = files.length + ' files \u00b7 ' + formatBytes(totalSize) + ' total';
+        seedFileList.appendChild(summary);
+      }
 
       setInterval(function() {
         document.getElementById('seedPeers').textContent = torrent.numPeers;
@@ -287,7 +505,18 @@
         else { st.textContent = 'Waiting for peers...'; st.className = 'status-text waiting'; }
       }, 1000);
 
-      window.addEventListener('beforeunload', function(e) { e.preventDefault(); e.returnValue = 'Closing stops the share.'; });
+      var heartbeatUrl = '/api/p2p/' + shareId + '/heartbeat';
+      var stopUrl = '/api/p2p/' + shareId + '/stop';
+
+      setInterval(function() {
+        fetch(heartbeatUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function(){});
+      }, 30000);
+
+      window.addEventListener('beforeunload', function(e) {
+        navigator.sendBeacon(stopUrl, '{}');
+        e.preventDefault();
+        e.returnValue = 'Closing stops the share.';
+      });
     }
 
     function showSeedError(el, btn, msg) { el.textContent = msg; el.classList.add('show'); btn.disabled = false; btn.textContent = 'Start Sharing'; }
@@ -317,7 +546,9 @@
       client.on('error', function(err) { showDlError('WebTorrent: ' + err.message); });
 
       client.add(magnetURI, { announce: TRACKERS }, function(torrent) {
-        document.getElementById('dlFileName').textContent = torrent.name || document.getElementById('dlFileName').textContent;
+        var dlName = torrent.name || document.getElementById('dlFileName').textContent;
+        if (torrent.files.length > 1) dlName += ' (' + torrent.files.length + ' files)';
+        document.getElementById('dlFileName').textContent = dlName;
         document.getElementById('dlFileSize').textContent = formatBytes(torrent.length);
 
         var iv = setInterval(function() {
@@ -340,15 +571,51 @@
           document.getElementById('dlSpeed').textContent = '-';
           document.getElementById('dlDownloaded').textContent = formatBytes(torrent.downloaded);
 
+          var saveList = document.getElementById('dlSaveList');
+          var saveAllBtn = document.getElementById('dlSaveAllBtn');
+          var blobs = [];
+          var remaining = torrent.files.length;
+
           torrent.files.forEach(function(f) {
             f.blob().then(function(blob) {
+              blobs.push({ name: f.name, blob: blob, size: blob.size });
               var url = URL.createObjectURL(blob);
-              var btn = document.getElementById('dlSaveBtn');
-              btn.href = url;
-              btn.download = f.name;
-              btn.textContent = 'Save ' + f.name;
-              btn.classList.add('show');
-            }).catch(function() {});
+
+              var item = document.createElement('div');
+              item.className = 'dl-file-item';
+              var nameSpan = document.createElement('span');
+              nameSpan.className = 'file-name';
+              nameSpan.textContent = f.name;
+              var sizeSpan = document.createElement('span');
+              sizeSpan.className = 'file-size';
+              sizeSpan.textContent = formatBytes(blob.size);
+              var a = document.createElement('a');
+              a.className = 'dl-item-btn';
+              a.href = url;
+              a.download = f.name;
+              a.textContent = 'Save';
+              item.appendChild(nameSpan);
+              item.appendChild(sizeSpan);
+              item.appendChild(a);
+              saveList.appendChild(item);
+
+              remaining--;
+              if (remaining === 0 && blobs.length > 1) {
+                saveAllBtn.style.display = 'block';
+                saveAllBtn.textContent = 'Save All (' + blobs.length + ' files)';
+                saveAllBtn.addEventListener('click', function() {
+                  blobs.forEach(function(b) {
+                    var u = URL.createObjectURL(b.blob);
+                    var link = document.createElement('a');
+                    link.href = u;
+                    link.download = b.name;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                  });
+                });
+              }
+            }).catch(function() { remaining--; });
           });
         });
       });

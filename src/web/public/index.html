@@ -221,9 +221,35 @@
     }
 
     .error-msg.show { display: block; }
+
+    .full-drop-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 15, 26, 0.92);
+      z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .full-drop-overlay.show { display: flex; }
+    .full-drop-overlay.show ~ * .drop-zone { border-color: #3a3a5c !important; background: #16162a !important; }
+    .full-drop-overlay-inner {
+      border: 3px dashed #5865f2;
+      border-radius: 20px;
+      padding: 4rem 3rem;
+      text-align: center;
+      pointer-events: none;
+    }
+    .full-drop-overlay-inner .icon { font-size: 3.5rem; display: block; margin-bottom: 1rem; }
+    .full-drop-overlay-inner p { font-size: 1.2rem; color: #e0e0e0; font-weight: 500; }
   </style>
 </head>
 <body>
+  <div class="full-drop-overlay" id="fullDropOverlay">
+    <div class="full-drop-overlay-inner">
+      <span class="icon">&#128274;</span>
+      <p>Drop your file to upload</p>
+    </div>
+  </div>
+
   <div class="container">
     <h1>VaultBot Upload</h1>
     <p class="subtitle">Your file will be encrypted and stored securely.</p>
@@ -282,6 +308,9 @@
     let selectedFile = null;
     const token = window.location.pathname.split('/').pop();
 
+    const fullDropOverlay = document.getElementById('fullDropOverlay');
+    let dragCounter = 0;
+
     browseBtn.addEventListener('click', () => fileInput.click());
     dropZone.addEventListener('click', (e) => {
       if (e.target !== browseBtn) fileInput.click();
@@ -295,6 +324,28 @@
     });
 
     dropZone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files.length) selectFile(e.dataTransfer.files[0]);
+    });
+
+    document.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      if (dragCounter === 1) {
+        fullDropOverlay.classList.add('show');
+        dropZone.classList.remove('dragover');
+      }
+    });
+    document.addEventListener('dragover', (e) => { e.preventDefault(); });
+    document.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) { dragCounter = 0; fullDropOverlay.classList.remove('show'); }
+    });
+    document.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      fullDropOverlay.classList.remove('show');
+      dropZone.classList.remove('dragover');
       if (e.dataTransfer.files.length) selectFile(e.dataTransfer.files[0]);
     });
 
