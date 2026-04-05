@@ -34,16 +34,11 @@ module.exports = {
         `Upload a file to share via **peer-to-peer torrent**.\n\n` +
         `**[Open Upload Portal](${uploadUrl})**\n\n` +
         `The file will be seeded for **${config.torrent.seedHours} hour(s)** then automatically removed.\n` +
-        `This link expires <t:${expiryTime}:R> and can only be used once.`
+        `Link valid until <t:${expiryTime}:f> (one-time use).`
       )
       .setColor(0xFEE75C)
       .setFooter({ text: 'VaultBot — Torrent mode (no permanent storage)' });
 
-    try {
-      await interaction.user.send({ embeds: [embed] });
-      await interaction.reply({ content: 'Check your DMs for the torrent upload link!', ephemeral: true });
-    } catch {
-      await interaction.reply({ embeds: [embed], ephemeral: true });
-    }
+    await interaction.reply({ embeds: [embed], ephemeral: true });
   },
 };

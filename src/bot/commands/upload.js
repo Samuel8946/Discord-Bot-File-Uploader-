@@ -30,18 +30,13 @@ module.exports = {
     const embed = new EmbedBuilder()
       .setTitle('Upload Portal')
       .setDescription(
-        `Click the link below to upload your file. No size limits.\n\n` +
+        `Click the link below to upload your file. Max size: **${(config.storage.maxFileSizeMB / 1024).toFixed(0)} GB**.\n\n` +
         `**[Open Upload Portal](${uploadUrl})**\n\n` +
-        `This link expires <t:${expiryTime}:R> and can only be used once.`
+        `Link valid until <t:${expiryTime}:f> (one-time use).`
       )
       .setColor(0x5865F2)
       .setFooter({ text: 'VaultBot — Your files, your server' });
 
-    try {
-      await interaction.user.send({ embeds: [embed] });
-      await interaction.reply({ content: 'Check your DMs for the upload link!', ephemeral: true });
-    } catch {
-      await interaction.reply({ embeds: [embed], ephemeral: true });
-    }
+    await interaction.reply({ embeds: [embed], ephemeral: true });
   },
 };
