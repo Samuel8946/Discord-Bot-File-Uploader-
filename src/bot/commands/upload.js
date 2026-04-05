@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { canUpload } = require('../../utils/permissions');
 const { createUploadToken } = require('../../utils/tokenGenerator');
 const config = require('../../utils/config');
@@ -10,11 +10,11 @@ module.exports = {
 
   async execute(interaction) {
     if (!interaction.guild) {
-      return interaction.reply({ content: 'This command can only be used in a server.', ephemeral: true });
+      return interaction.reply({ content: 'This command can only be used in a server.', flags: MessageFlags.Ephemeral });
     }
 
     if (!canUpload(interaction.member, interaction.guildId)) {
-      return interaction.reply({ content: 'You do not have permission to upload files.', ephemeral: true });
+      return interaction.reply({ content: 'You do not have permission to upload files.', flags: MessageFlags.Ephemeral });
     }
 
     const { token, expiresAt } = createUploadToken(
@@ -37,6 +37,6 @@ module.exports = {
       .setColor(0x5865F2)
       .setFooter({ text: 'VaultBot — Your files, your server' });
 
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   },
 };

@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { canUpload } = require('../../utils/permissions');
 const { createUploadToken } = require('../../utils/tokenGenerator');
 const config = require('../../utils/config');
@@ -6,15 +6,15 @@ const config = require('../../utils/config');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('upload-torrent')
-    .setDescription('Upload a file and share it via torrent (time-limited P2P)'),
+    .setDescription('Share a file via browser P2P — nothing stored on server'),
 
   async execute(interaction) {
     if (!interaction.guild) {
-      return interaction.reply({ content: 'This command can only be used in a server.', ephemeral: true });
+      return interaction.reply({ content: 'This command can only be used in a server.', flags: MessageFlags.Ephemeral });
     }
 
     if (!canUpload(interaction.member, interaction.guildId)) {
-      return interaction.reply({ content: 'You do not have permission to upload files.', ephemeral: true });
+      return interaction.reply({ content: 'You do not have permission to upload files.', flags: MessageFlags.Ephemeral });
     }
 
     const { token, expiresAt } = createUploadToken(
@@ -29,16 +29,16 @@ module.exports = {
     const expiryTime = Math.floor(new Date(expiresAt).getTime() / 1000);
 
     const embed = new EmbedBuilder()
-      .setTitle('Torrent Upload Portal')
+      .setTitle('P2P File Share')
       .setDescription(
-        `Upload a file to share via **peer-to-peer torrent**.\n\n` +
-        `**[Open Upload Portal](${uploadUrl})**\n\n` +
-        `The file will be seeded for **${config.torrent.seedHours} hour(s)** then automatically removed.\n` +
+        `Share a file **directly from your browser** — nothing is stored on the server.\n\n` +
+        `**[Open Share Portal](${uploadUrl})**\n\n` +
+        `Your browser will seed the file via WebTorrent. Keep the tab open while others download.\n` +
         `Link valid until <t:${expiryTime}:f> (one-time use).`
       )
       .setColor(0xFEE75C)
-      .setFooter({ text: 'VaultBot — Torrent mode (no permanent storage)' });
+      .setFooter({ text: 'VaultBot — Browser P2P (zero server storage)' });
 
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   },
 };

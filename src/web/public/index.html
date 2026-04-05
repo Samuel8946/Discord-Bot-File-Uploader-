@@ -345,29 +345,14 @@
           uploadForm.style.display = 'none';
           successScreen.classList.add('show');
 
-          if (data.mode === 'torrent') {
-            const expiry = new Date(data.expiresAt).toLocaleString();
-            successDetail.textContent = selectedFile.name + ' \u00B7 ' + data.size + ' \u00B7 Torrent mode';
-            successLink.href = data.magnetURI;
-            successLink.textContent = 'Open Magnet Link';
-            copyBtn.setAttribute('data-url', data.magnetURI);
-            copyBtn.textContent = 'Copy magnet link';
-            document.querySelector('.success-screen h2').textContent = 'Torrent Ready!';
-            const badge = document.querySelector('.encrypted-badge');
-            badge.textContent = 'Seeding until ' + expiry;
-            badge.style.borderColor = '#fee75c';
-            badge.style.color = '#fee75c';
-            badge.style.background = '#2a2a1a';
-          } else {
-            const expiry = new Date(data.expiresAt).toLocaleString();
-            successDetail.textContent = selectedFile.name + ' \u00B7 ' + data.size;
-            successLink.href = data.downloadUrl;
-            successLink.textContent = 'Download File';
-            copyBtn.setAttribute('data-url', data.downloadUrl);
-            copyBtn.textContent = 'Copy download link';
-            const badge = document.querySelector('.encrypted-badge');
-            badge.textContent = 'Encrypted at rest \u00B7 Expires ' + expiry;
-          }
+          const expiry = new Date(data.expiresAt).toLocaleString();
+          successDetail.textContent = selectedFile.name + ' \u00B7 ' + data.size;
+          successLink.href = data.downloadUrl;
+          successLink.textContent = 'Download File';
+          copyBtn.setAttribute('data-url', data.downloadUrl);
+          copyBtn.textContent = 'Copy download link';
+          const badge = document.querySelector('.encrypted-badge');
+          badge.textContent = 'Encrypted at rest \u00B7 Expires ' + expiry;
         } else {
           let msg = 'Upload failed.';
           try { msg = JSON.parse(xhr.responseText).error; } catch {}

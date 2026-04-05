@@ -42,10 +42,7 @@ const config = {
   },
   fileTTLHours: parseInt(process.env.FILE_TTL_HOURS, 10) || 48,
   uploadTokenExpiryMinutes: parseInt(process.env.UPLOAD_TOKEN_EXPIRY_MINUTES, 10) || 15,
-  torrent: {
-    seedHours: parseInt(process.env.TORRENT_SEED_HOURS, 10) || 2,
-    port: parseInt(process.env.TORRENT_PORT, 10) || 6881,
-  },
+  p2pShareTTLHours: 24,
   autoDeleteMessages: process.env.AUTO_DELETE_MESSAGES === 'true',
 };
 

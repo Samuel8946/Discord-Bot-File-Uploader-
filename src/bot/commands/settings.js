@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { queries } = require('../../db/database');
 const { getGuildSettings } = require('../../utils/permissions');
 const { formatFileSize } = require('../../storage/fileManager');
@@ -35,7 +35,7 @@ module.exports = {
 
   async execute(interaction) {
     if (!interaction.guild) {
-      return interaction.reply({ content: 'This command can only be used in a server.', ephemeral: true });
+      return interaction.reply({ content: 'This command can only be used in a server.', flags: MessageFlags.Ephemeral });
     }
 
     const sub = interaction.options.getSubcommand();
@@ -55,7 +55,7 @@ module.exports = {
         )
         .setColor(0x5865F2);
 
-      return interaction.reply({ embeds: [embed], ephemeral: true });
+      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     }
 
     if (sub === 'set') {
@@ -68,7 +68,7 @@ module.exports = {
       if (numericKeys.includes(key)) {
         parsedValue = parseInt(value, 10);
         if (isNaN(parsedValue)) {
-          return interaction.reply({ content: `\`${key}\` must be a number.`, ephemeral: true });
+          return interaction.reply({ content: `\`${key}\` must be a number.`, flags: MessageFlags.Ephemeral });
         }
       }
 
@@ -84,7 +84,7 @@ module.exports = {
 
       return interaction.reply({
         content: `Updated **${key}** to \`${value}\`.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },

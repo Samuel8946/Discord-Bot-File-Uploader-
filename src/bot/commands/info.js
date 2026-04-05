@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { queries } = require('../../db/database');
 const { canDownload } = require('../../utils/permissions');
 const { formatFileSize } = require('../../storage/fileManager');
@@ -16,18 +16,18 @@ module.exports = {
 
   async execute(interaction) {
     if (!interaction.guild) {
-      return interaction.reply({ content: 'This command can only be used in a server.', ephemeral: true });
+      return interaction.reply({ content: 'This command can only be used in a server.', flags: MessageFlags.Ephemeral });
     }
 
     if (!canDownload(interaction.member, interaction.guildId)) {
-      return interaction.reply({ content: 'You do not have permission to view files.', ephemeral: true });
+      return interaction.reply({ content: 'You do not have permission to view files.', flags: MessageFlags.Ephemeral });
     }
 
     const fileId = interaction.options.getString('id');
     const file = queries.getFile.get(fileId);
 
     if (!file || file.guild_id !== interaction.guildId) {
-      return interaction.reply({ content: 'File not found.', ephemeral: true });
+      return interaction.reply({ content: 'File not found.', flags: MessageFlags.Ephemeral });
     }
 
     const downloadUrl = `${config.web.baseUrl}/download/${file.id}`;
@@ -55,6 +55,6 @@ module.exports = {
       .setColor(0x5865F2)
       .setFooter({ text: 'VaultBot — Encrypted at rest' });
 
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   },
 };

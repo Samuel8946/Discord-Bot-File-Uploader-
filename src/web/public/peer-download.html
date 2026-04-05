@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VaultBot — P2P Download</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container { width: 100%; max-width: 520px; padding: 2rem; text-align: center; }
+
+    h1 { font-size: 1.6rem; margin-bottom: 0.3rem; color: #fff; }
+    .subtitle { color: #8888a0; margin-bottom: 2rem; font-size: 0.9rem; }
+
+    .status-box {
+      background: #16162a; border-radius: 12px; padding: 2rem 1.5rem; margin-bottom: 1.5rem;
+    }
+
+    .status-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
+
+    .progress-bar {
+      width: 100%; height: 8px; background: #2a2a4a; border-radius: 4px;
+      overflow: hidden; margin: 1rem 0;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: #57f287; border-radius: 4px; transition: width 0.3s;
+    }
+
+    .progress-text { color: #8888a0; font-size: 0.9rem; }
+
+    .stat-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.8rem; margin-top: 1rem;
+    }
+    .stat-box {
+      background: #1a1a2e; border-radius: 8px; padding: 0.8rem; text-align: center;
+    }
+    .stat-label { color: #8888a0; font-size: 0.7rem; text-transform: uppercase; margin-bottom: 0.2rem; }
+    .stat-value { font-size: 1rem; font-weight: 600; color: #fff; }
+
+    .download-btn {
+      display: none; margin-top: 1.5rem; padding: 0.85rem 2rem;
+      background: #57f287; color: #0f0f1a; border: none; border-radius: 8px;
+      font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s;
+      text-decoration: none;
+    }
+    .download-btn:hover { background: #3ddb6e; }
+    .download-btn.show { display: inline-block; }
+
+    .error-box {
+      display: none; background: #3a1a1a; border: 1px solid #ed4245;
+      border-radius: 8px; padding: 1.2rem; color: #ed4245; margin-top: 1rem;
+    }
+    .error-box.show { display: block; }
+
+    .file-name-display { font-weight: 500; font-size: 1.1rem; margin-bottom: 0.3rem; }
+    .file-size-display { color: #8888a0; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>P2P Download</h1>
+    <p class="subtitle">Downloading directly from the sharer's browser.</p>
+
+    <div class="status-box">
+      <span class="status-icon" id="statusIcon">&#128269;</span>
+      <div class="file-name-display" id="fileNameDisplay">Connecting...</div>
+      <div class="file-size-display" id="fileSizeDisplay"></div>
+
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">Looking for peers...</div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">Peers</div>
+          <div class="stat-value" id="peers">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Speed</div>
+          <div class="stat-value" id="speed">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Downloaded</div>
+          <div class="stat-value" id="downloaded">0 B</div>
+        </div>
+      </div>
+    </div>
+
+    <a class="download-btn" id="downloadBtn" download>Save File</a>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/webtorrent@2.5.1/webtorrent.min.js"></script>
+  <script>
+    const statusIcon = document.getElementById('statusIcon');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const fileSizeDisplay = document.getElementById('fileSizeDisplay');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const peers = document.getElementById('peers');
+    const speed = document.getElementById('speed');
+    const downloaded = document.getElementById('downloaded');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const errorBox = document.getElementById('errorBox');
+
+    const shareId = window.location.pathname.split('/').pop();
+
+    fetch(`/api/p2p/${shareId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (!data.magnetURI) {
+          showError('This share link is invalid or has expired.');
+          return;
+        }
+
+        fileNameDisplay.textContent = data.fileName || 'File';
+        fileSizeDisplay.textContent = data.fileSize ? formatBytes(data.fileSize) : '';
+        statusIcon.innerHTML = '&#8595;';
+        startDownload(data.magnetURI);
+      })
+      .catch(() => {
+        showError('Could not reach the server.');
+      });
+
+    function startDownload(magnetURI) {
+      const client = new WebTorrent();
+
+      client.on('error', (err) => {
+        showError('WebTorrent error: ' + err.message);
+      });
+
+      client.add(magnetURI, (torrent) => {
+        fileNameDisplay.textContent = torrent.name || fileNameDisplay.textContent;
+        fileSizeDisplay.textContent = formatBytes(torrent.length);
+
+        const updateInterval = setInterval(() => {
+          const pct = Math.round(torrent.progress * 100);
+          progressFill.style.width = pct + '%';
+          progressText.textContent = pct + '% complete';
+          peers.textContent = torrent.numPeers;
+          speed.textContent = formatBytes(torrent.downloadSpeed) + '/s';
+          downloaded.textContent = formatBytes(torrent.downloaded);
+        }, 500);
+
+        torrent.on('done', () => {
+          clearInterval(updateInterval);
+          progressFill.style.width = '100%';
+          progressText.textContent = 'Complete!';
+          statusIcon.innerHTML = '&#9989;';
+          peers.textContent = torrent.numPeers;
+          downloaded.textContent = formatBytes(torrent.downloaded);
+          speed.textContent = '-';
+
+          torrent.files.forEach(file => {
+            file.getBlobURL((err, url) => {
+              if (err) return;
+              downloadBtn.href = url;
+              downloadBtn.download = file.name;
+              downloadBtn.textContent = 'Save ' + file.name;
+              downloadBtn.classList.add('show');
+            });
+          });
+        });
+      });
+    }
+
+    function showError(msg) {
+      statusIcon.innerHTML = '&#10060;';
+      fileNameDisplay.textContent = 'Error';
+      progressText.textContent = '';
+      errorBox.textContent = msg;
+      errorBox.classList.add('show');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + units[i];
+    }
+  </script>
+</body>
+</html>

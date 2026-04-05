@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { queries } = require('../../db/database');
 const { canDownload } = require('../../utils/permissions');
 const { formatFileSize } = require('../../storage/fileManager');
@@ -17,11 +17,11 @@ module.exports = {
 
   async execute(interaction) {
     if (!interaction.guild) {
-      return interaction.reply({ content: 'This command can only be used in a server.', ephemeral: true });
+      return interaction.reply({ content: 'This command can only be used in a server.', flags: MessageFlags.Ephemeral });
     }
 
     if (!canDownload(interaction.member, interaction.guildId)) {
-      return interaction.reply({ content: 'You do not have permission to view files.', ephemeral: true });
+      return interaction.reply({ content: 'You do not have permission to view files.', flags: MessageFlags.Ephemeral });
     }
 
     const page = (interaction.options.getInteger('page') || 1) - 1;
@@ -35,7 +35,7 @@ module.exports = {
         content: totalFiles === 0
           ? 'The vault is empty. Upload a file to get started!'
           : 'No files on this page.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
 
@@ -56,6 +56,6 @@ module.exports = {
       .setColor(0x5865F2)
       .setFooter({ text: `Page ${page + 1}/${totalPages} · ${totalFiles} files total` });
 
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   },
 };
