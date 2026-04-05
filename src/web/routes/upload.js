@@ -23,7 +23,7 @@ function expiredPage() {
   h1 { color: #ed4245; }
   p { color: #a0a0b0; }
 </style></head><body>
-<div class="box"><h1>Link Expired</h1><p>This upload link has expired or has already been used.<br>Use <code>/upload-torrent</code> in Discord to get a new one.</p></div>
+<div class="box"><h1>Link Expired</h1><p>This upload link has expired or has already been used.<br>Use <code>/ut</code> in Discord to get a new one.</p></div>
 </body></html>`;
 }
 

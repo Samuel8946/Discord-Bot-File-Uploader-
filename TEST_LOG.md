@@ -8,12 +8,12 @@ Removed direct download/upload. VaultBot is now P2P-only via WebTorrent.
 - [x] Server starts cleanly with no errors
 - [x] No storage/cleanup/encryption messages in console
 - [x] Logs: `Database`, `Web server`, `P2P portal`, `Ready!`, `Logged in`
-- [x] 2 slash commands deployed: `/upload-torrent`, `/vault-settings`
+- [x] Slash commands deployed: `/ut`, `/upload-torrent`, `/vault-settings`
 
 ### Endpoints
 - [x] `GET /health` → `{"status":"ok","name":"VaultBot"}` (200)
 - [x] `GET /webtorrent-bundle.js` → 200 (908 KB bundle served)
-- [x] `GET /upload/invalid-token` → 403 with "Link Expired" page, references `/upload-torrent`
+- [x] `GET /upload/invalid-token` → 403 with "Link Expired" page, references `/ut`
 - [x] `GET /p2p/invalid-id` → 410 with "Share Expired" page
 
 ### Removed features (verified absent)
@@ -27,7 +27,7 @@ Removed direct download/upload. VaultBot is now P2P-only via WebTorrent.
 - [x] No `ENCRYPTION_KEY`, `STORAGE_PATH`, `MAX_FILE_SIZE_MB`, `MAX_TOTAL_STORAGE_GB`, `FILE_TTL_HOURS` in config
 
 ### P2P Flow
-- [x] `/upload-torrent` command sends ephemeral embed with P2P portal link
+- [x] `/ut` sends ephemeral P2P portal link in channel
 - [x] P2P page loads with WebTorrent bundle (no "WebTorrent is not defined" error)
 - [x] File drag-drop works anywhere on page (full-screen overlay)
 - [x] Multiple files can be selected and listed with remove buttons

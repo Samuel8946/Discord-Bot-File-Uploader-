@@ -17,10 +17,10 @@ Self-hosted, peer-to-peer file sharing for Discord. Files go directly from brows
 1. Go to [discord.com/developers/applications](https://discord.com/developers/applications)
 2. Click **New Application**, name it "VaultBot"
 3. Go to **Bot** → click **Reset Token** → copy the token
-4. Under **Privileged Gateway Intents**, enable **Message Content Intent**
+4. Under **Privileged Gateway Intents**, enable **Message Content Intent** (so the bot can respond to the `!ut` reminder). If needed for your server, enable **Server Members Intent**.
 5. Go to **OAuth2** → **URL Generator**:
    - Scopes: `bot`, `applications.commands`
-   - Bot Permissions: `Send Messages`, `Read Message History`, `Manage Messages`
+   - Bot Permissions: `Send Messages`, `Read Message History`, `Manage Messages`, `Embed Links`, `Add Reactions`
 6. Open the generated URL in your browser to invite the bot to your server
 
 ### 2. Configure
@@ -61,6 +61,8 @@ npm start
 
 ### 4. Register Slash Commands
 
+Deploy once so **`/ut`** (private P2P link) and **`/vault-settings`** are registered:
+
 If running without Docker, register commands once:
 
 ```bash
@@ -79,7 +81,9 @@ docker-compose exec vaultbot node src/bot/deployCommands.js
 
 | Command | Description |
 |---|---|
-| `/upload-torrent` | Get a one-time link to share files via browser P2P |
+| `/ut` | One-time P2P share link, **only visible to you** in the channel (slash / ephemeral) |
+| `/upload-torrent` | Same behavior as `/ut` (kept for older habits / docs) |
+| `!ut` | Reminder to use `/ut` (plain messages cannot be ephemeral on Discord) |
 | `/vault-settings view` | View server settings (admin only) |
 | `/vault-settings set <key> <value>` | Change a setting (admin only) |
 
@@ -88,8 +92,8 @@ docker-compose exec vaultbot node src/bot/deployCommands.js
 ```
 Discord User                          Downloader
   │                                       │
-  ├── /upload-torrent                     │
-  │     └── Bot sends P2P portal link     │
+  ├── /ut (ephemeral)                       │
+  │     └── Bot shows P2P portal link       │
   │                                       │
   ├── Opens link, drops file(s)           │
   │     └── Browser hashes & seeds        │
@@ -106,8 +110,8 @@ Discord User                          Downloader
           to "P2P Share Ended"
 ```
 
-1. User runs `/upload-torrent` in Discord
-2. Bot replies with a one-time P2P portal link (ephemeral)
+1. User runs **`/ut`** in Discord (link appears only to them in that channel)
+2. Bot sends a one-time P2P portal link as an ephemeral reply
 3. User opens the link, drags in one or more files
 4. Browser hashes the files and starts seeding via WebTorrent
 5. Server receives the magnet URI and posts a download link in the Discord channel
@@ -133,10 +137,10 @@ Admins can configure per-server settings with `/vault-settings set`:
 ```
 src/
 ├── bot/
-│   ├── client.js            # Discord bot setup and command handler
+│   ├── client.js            # Discord bot setup (slash + interactions)
 │   ├── deployCommands.js     # Registers slash commands with Discord
 │   ├── commands/
-│   │   ├── upload-torrent.js # /upload-torrent command
+│   │   ├── upload-torrent.js # /ut slash + !ut reminder
 │   │   └── settings.js       # /vault-settings command
 │   └── events/
 │       ├── ready.js

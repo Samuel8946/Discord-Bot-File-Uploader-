@@ -16,6 +16,8 @@ function parseRoleList(roleString) {
 }
 
 function canUpload(member, guildId) {
+  if (!member) return false;
+
   if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
 
   const settings = getGuildSettings(guildId);

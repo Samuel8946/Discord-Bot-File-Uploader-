@@ -12,6 +12,11 @@ for (const file of commandFiles) {
   if (command.data) {
     commands.push(command.data.toJSON());
   }
+  if (Array.isArray(command.slashAliases)) {
+    for (const alias of command.slashAliases) {
+      commands.push(alias.toJSON());
+    }
+  }
 }
 
 const rest = new REST().setToken(config.discord.token);

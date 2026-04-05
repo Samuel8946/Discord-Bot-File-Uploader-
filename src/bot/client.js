@@ -20,6 +20,11 @@ for (const file of commandFiles) {
   const command = require(path.join(commandsPath, file));
   if (command.data && command.execute) {
     client.commands.set(command.data.name, command);
+    if (Array.isArray(command.slashAliases)) {
+      for (const alias of command.slashAliases) {
+        client.commands.set(alias.name, command);
+      }
+    }
   }
 }
 
@@ -27,7 +32,18 @@ client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
 
   const command = client.commands.get(interaction.commandName);
-  if (!command) return;
+  if (!command) {
+    try {
+      await interaction.reply({
+        content:
+          'That slash command is not available. Use **`/ut`** or **`/upload-torrent`** for a P2P link, or run **`/vault-settings`**. Redeploy commands if you just updated the bot.',
+        flags: MessageFlags.Ephemeral,
+      });
+    } catch {
+      // Already acknowledged or expired
+    }
+    return;
+  }
 
   try {
     await command.execute(interaction);
